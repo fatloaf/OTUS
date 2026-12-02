@@ -12,25 +12,26 @@ import java.util.Scanner;
 public class App {
 
     private static final Scanner scanner = new Scanner(System.in);
-    private static final AnimalRepository repository = new AnimalRepository();
 
     public static void main(String[] args) {
-        try {
-            AnimalRepository.init();
+        try (AnimalRepository repository = new AnimalRepository()) {
+            run(repository);
         } catch (Exception e) {
             System.out.println("Не удалось подключиться к MySQL: " + e.getMessage());
-            return;
         }
+    }
+
+    private static void run(AnimalRepository repository) throws Exception {
         System.out.println("Подключение к БД успешно. Доступные команды: add / list / edit / filter / exit");
 
         Command currentCommand;
         do {
             currentCommand = askForCommand();
             switch (currentCommand) {
-                case ADD -> addAnimal();
-                case LIST -> listAnimals(findAll());
-                case EDIT -> editAnimal();
-                case FILTER -> filterAnimals();
+                case ADD -> addAnimal(repository);
+                case LIST -> listAnimals(findAll(repository));
+                case EDIT -> editAnimal(repository);
+                case FILTER -> filterAnimals(repository);
                 case EXIT -> System.out.println("Выход из программы. Пока!");
             }
         } while (currentCommand != Command.EXIT);
@@ -90,7 +91,7 @@ public class App {
         }
     }
 
-    private static void addAnimal() {
+    private static void addAnimal(AnimalRepository repository) throws Exception {
         AnimalType type = askForAnimalType();
         System.out.print("Введите имя: ");
         String name = scanner.nextLine().trim();
@@ -109,7 +110,7 @@ public class App {
         System.out.println("Животное сохранено в БД с id = " + animal.getId());
     }
 
-    private static List<Animal> findAll() {
+    private static List<Animal> findAll(AnimalRepository repository) {
         try {
             return repository.findAll();
         } catch (Exception e) {
@@ -128,8 +129,8 @@ public class App {
         }
     }
 
-    private static void editAnimal() {
-        List<Animal> animals = findAll();
+    private static void editAnimal(AnimalRepository repository) throws Exception {
+        List<Animal> animals = findAll(repository);
         if (animals.isEmpty()) {
             System.out.println("Список пуст, редактировать нечего");
             return;
@@ -179,7 +180,7 @@ public class App {
         }
     }
 
-    private static void filterAnimals() {
+    private static void filterAnimals(AnimalRepository repository) throws Exception {
         AnimalType type = askForAnimalType();
         try {
             listAnimals(repository.findByType(type.name()));

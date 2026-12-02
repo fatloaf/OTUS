@@ -15,20 +15,20 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AnimalRepository {
+public class AnimalRepository implements AutoCloseable {
 
-    private static final String URL = "jdbc:mysql://localhost:3306/animals_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static final String SERVER_URL = "jdbc:mysql://localhost:3306/?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String SERVER_URL = "jdbc:mysql://localhost:3306";
+    private static final String DATABASE = "animals_db";
     private static final String USER = "root";
     private static final String PASSWORD = "";
 
-    public static void init() throws SQLException {
-        try (Connection connection = DriverManager.getConnection(SERVER_URL, USER, PASSWORD);
-             Statement statement = connection.createStatement()) {
-            statement.execute("CREATE DATABASE IF NOT EXISTS animals_db DEFAULT CHARACTER SET utf8mb4");
-        }
-        try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD);
-             Statement statement = connection.createStatement()) {
+    private final Connection connection;
+
+    public AnimalRepository() throws SQLException {
+        connection = DriverManager.getConnection(SERVER_URL, USER, PASSWORD);
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("CREATE DATABASE IF NOT EXISTS " + DATABASE + " DEFAULT CHARACTER SET utf8mb4");
+            statement.execute("USE " + DATABASE);
             statement.execute("""
                     CREATE TABLE IF NOT EXISTS animals (
                         id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -43,8 +43,7 @@ public class AnimalRepository {
 
     public void add(Animal animal) throws SQLException {
         String sql = "INSERT INTO animals (type, name, age, weight, color) VALUES (?, ?, ?, ?, ?)";
-        try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD);
-             PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, animal.getClass().getSimpleName().toUpperCase());
             ps.setString(2, animal.getName());
             ps.setInt(3, animal.getAge());
@@ -74,8 +73,7 @@ public class AnimalRepository {
 
     public void update(Animal animal) throws SQLException {
         String sql = "UPDATE animals SET name = ?, age = ?, weight = ?, color = ? WHERE id = ?";
-        try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD);
-             PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, animal.getName());
             ps.setInt(2, animal.getAge());
             ps.setInt(3, animal.getWeight());
@@ -87,8 +85,7 @@ public class AnimalRepository {
 
     private List<Animal> query(String sql, String type, Object... extraParams) throws SQLException {
         List<Animal> animals = new ArrayList<>();
-        try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD);
-             PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
             if (type != null) {
                 ps.setString(1, type);
             } else {
@@ -122,5 +119,10 @@ public class AnimalRepository {
             case "DUCK" -> new Duck(name, age, weight, color);
             default -> throw new IllegalArgumentException("Неизвестный тип животного в БД: " + type);
         };
+    }
+
+    @Override
+    public void close() throws SQLException {
+        connection.close();
     }
 }

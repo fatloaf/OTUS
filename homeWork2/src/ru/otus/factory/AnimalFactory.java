@@ -8,9 +8,6 @@ import ru.otus.animals.birds.Duck;
 
 public class AnimalFactory {
 
-    private AnimalFactory() {
-    }
-
     public static Animal create(AnimalType type, String name, int age, int weight, Color color) {
         return switch (type) {
             case CAT -> new Cat(name, age, weight, color);

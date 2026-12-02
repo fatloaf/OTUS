@@ -1,13 +1,13 @@
 package ru.otus.animals;
 
-public class Animal {
+public abstract class Animal {
     private long id;
     private String name;
     private int age;
     private int weight;
     private Color color;
 
-    public Animal(String name, int age, int weight, Color color) {
+    protected Animal(String name, int age, int weight, Color color) {
         this.name = name;
         this.age = age;
         this.weight = weight;
