@@ -60,7 +60,7 @@ public class LargeFormPage {
         WebElement passwordField = driver.findElement(By.name("password"));
         passwordField.clear();
         passwordField.sendKeys(data.getPassword());
-        String entered = passwordField.getAttribute("value");
+        String entered = passwordField.getDomProperty("value");
         if (!entered.equals(data.getPasswordConfirm())) {
             log.severe("Пароль и подтверждение не совпадают, отправка отменена");
             throw new IllegalArgumentException("Пароль и подтверждение не совпадают");

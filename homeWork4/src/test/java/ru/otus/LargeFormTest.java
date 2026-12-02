@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -47,7 +48,7 @@ class LargeFormTest {
 
     @BeforeEach
     void setUp() {
-        driver = new ChromeDriver(new ChromeOptions().addArguments("--window-size=1920,1080"));
+        driver = new ChromeDriver(new ChromeOptions());
     }
 
     @AfterEach
@@ -81,6 +82,7 @@ class LargeFormTest {
     }
 
     @Test
+    @DisplayName("Форма заполняется, отправляется и все данные выводятся на страницу")
     void fillFormSubmitAndCheckDataDisplayed() {
         log.info("=== Тест: заполнение формы, отправка и проверка вывода данных ===");
         LargeFormPage page = new LargeFormPage(driver);
@@ -111,6 +113,7 @@ class LargeFormTest {
     }
 
     @Test
+    @DisplayName("При несовпадении пароля и подтверждения отправка отменяется")
     void passwordMismatchAbortsSubmission() {
         log.info("=== Тест: пароль и подтверждение не совпадают, отправка отменяется ===");
         LargeFormPage page = new LargeFormPage(driver);
