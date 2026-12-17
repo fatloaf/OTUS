@@ -1,0 +1,1516 @@
+{
+	"info": {
+		"_postman_id": "b7e1a2c3-4d5e-6f70-8192-a3b4c5d6e7f8",
+		"name": "Wishlist API — ДЗ5 (тест-план API)",
+		"description": "Коллекция для тестирования REST API Wishlist (https://api.wishlist.otus.kartushin.su).\n\nПокрывает позитивные и негативные сценарии для трёх групп эндпоинтов: аутентификация, списки желаний, подарки, а также проверку прав доступа и безопасности.\n\nИзвестные расхождения с ожидаемым поведением задокументированы в report.md — соответствующие проверки помечены комментарием «дефект №N».",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "01 Аутентификация",
+			"item": [
+				{
+					"name": "Регистрация нового пользователя",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"hw5_{{$timestamp}}\",\n  \"email\": \"hw5_{{$timestamp}}@test.ru\",\n  \"password\": \"Qwerty123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "**Позитивный.** Регистрация пользователя с уникальным username/email.\n\nОР: 200, подтверждение регистрации в теле."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"Тело содержит подтверждение регистрации\", () => {",
+									"    pm.expect(pm.response.text()).to.include(\"зарегистрирован\");",
+									"});",
+									"",
+									"// Сохраняем username для последующего логина (дефект №7: ответ не JSON, парсить нечего)",
+									"pm.collectionVariables.set(\"username\", pm.variables.replaceIn(\"hw5_{{$timestamp}}\"));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Логин — валидные данные",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"Qwerty123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "**Позитивный.** Логин пользователя, зарегистрированного предыдущим запросом.\n\nОР: 200, JWT-токен сохраняется в переменную коллекции."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"Токен присутствует и является JWT\", () => {",
+									"    pm.expect(json.token).to.be.a(\"string\").that.is.not.empty;",
+									"    pm.expect(json.token.split(\".\")).to.have.lengthOf(3);",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"token\", json.token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Логин — неверный пароль [негатив]",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"WrongPass123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "**Негативный.** Логин с неверным паролем.\n\nОР: 401 Unauthorized.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: сервер возвращает 403 с пустым телом вместо 401/400 с описанием ошибки",
+									"pm.test(\"Статус 403 (дефект: ожидался 401)\", () => pm.response.to.have.status(403));",
+									"",
+									"pm.test(\"Тело ответа пустое (дефект: нет описания ошибки)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Логин — неизвестный пользователь [негатив]",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"no_such_user_{{$timestamp}}\",\n  \"password\": \"Qwerty123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "**Негативный.** Логин несуществующего пользователя.\n\nОР: 401 Unauthorized.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: сервер возвращает 403 с пустым телом вместо 401",
+									"pm.test(\"Статус 403 (дефект: ожидался 401)\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Регистрация — username уже занят [негатив]",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"dup_{{$timestamp}}@test.ru\",\n  \"password\": \"Qwerty123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "**Негативный.** Повторная регистрация с уже занятым username.\n\nОР: 400/409 с понятным сообщением.\nФакт: 401 с внутренней ошибкой и битой кириллицей — дефекты №1, №2 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №1 (401 вместо 400/409) и №2 (битая кириллица в message)",
+									"pm.test(\"Статус 401 (дефект: ожидался 400/409)\", () => pm.response.to.have.status(401));",
+									"",
+									"pm.test(",
+									"    \"Ошибка содержит сообщение о занятом имени (дефект: кириллица повреждена)\",",
+									"    () => {",
+									"        const json = pm.response.json();",
+									"        pm.expect(json.error).to.eql(\"Authentication failed\");",
+									"    }",
+									");"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Регистрация — короткий пароль [негатив]",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"hw5neg_{{$timestamp}}\",\n  \"email\": \"hw5neg_{{$timestamp}}@test.ru\",\n  \"password\": \"123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "**Негативный.** Пароль короче minLength=6 (по OpenAPI).\n\nОР: 400 с описанием ошибки валидации.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: ошибка валидации -> 403 с пустым телом вместо 400",
+									"pm.test(\"Статус 403 (дефект: ожидался 400)\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Регистрация — короткий username [негатив]",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"ab\",\n  \"email\": \"hw5neg2_{{$timestamp}}@test.ru\",\n  \"password\": \"Qwerty123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "**Негативный.** Username короче minLength=3 (по OpenAPI).\n\nОР: 400 с описанием ошибки валидации.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: ошибка валидации -> 403 с пустым телом вместо 400",
+									"pm.test(\"Статус 403 (дефект: ожидался 400)\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "02 Списки желаний",
+			"item": [
+				{
+					"name": "Создать список",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Список ДЗ5\",\n  \"description\": \"Создано автотестом\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists"
+							]
+						},
+						"description": "**Позитивный.** Создание списка желаний.\n\nОР: 200, в ответе id (uuid), title, description, owner, пустой массив gifts."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"id имеет формат uuid\", () => pm.expect(json.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/));",
+									"",
+									"pm.test(\"title совпадает с отправленным\", () => pm.expect(json.title).to.eql(\"Список ДЗ5\"));",
+									"",
+									"pm.test(\"description совпадает с отправленным\", () => pm.expect(json.description).to.eql(\"Создано автотестом\"));",
+									"",
+									"pm.test(\"Заполнен owner\", () => {",
+									"    pm.expect(json.owner).to.have.property(\"id\");",
+									"    pm.expect(json.owner).to.have.property(\"username\");",
+									"});",
+									"",
+									"pm.test(\"gifts — пустой массив\", () => pm.expect(json.gifts).to.be.an(\"array\").that.is.empty);",
+									"",
+									"pm.collectionVariables.set(\"wishlistId\", json.id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Создать список без title [негатив]",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"description\": \"обязательное поле title отсутствует\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists"
+							]
+						},
+						"description": "**Негативный.** Отсутствует обязательное поле title (required по OpenAPI).\n\nОР: 400 с описанием ошибки.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: ошибка валидации -> 403 с пустым телом вместо 400",
+									"pm.test(\"Статус 403 (дефект: ожидался 400)\", () => pm.response.to.have.status(403));",
+									"",
+									"pm.test(\"Тело ответа пустое (дефект: нет описания ошибки)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Создать список с пустым title [негатив]",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"\",\n  \"description\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists"
+							]
+						},
+						"description": "**Негативный.** Пустой title.\n\nОР: 400 с описанием ошибки.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: ошибка валидации -> 403 с пустым телом вместо 400",
+									"pm.test(\"Статус 403 (дефект: ожидался 400)\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Получить мои списки",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists"
+							]
+						},
+						"description": "**Позитивный.** Списки текущего пользователя.\n\nОР: 200, массив, содержит созданный ранее список."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"Ответ — массив\", () => pm.expect(json).to.be.an(\"array\"));",
+									"",
+									"pm.test(\"Созданный список присутствует в ответе\", () => {",
+									"    const id = pm.collectionVariables.get(\"wishlistId\");",
+									"    pm.expect(json.some(w => w.id === id)).to.be.true;",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Получить список по id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Позитивный.** Получение списка по id.\n\nОР: 200, id совпадает с запрошенным."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"id совпадает с запрошенным\", () => {",
+									"    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"wishlistId\"));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Обновить список",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Обновлённое название\",\n  \"description\": \"обновлённое описание\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Позитивный.** Обновление списка.\n\nОР: 200, поля обновлены."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"title обновлён\", () => pm.expect(pm.response.json().title).to.eql(\"Обновлённое название\"));",
+									"",
+									"pm.test(\"description обновлён\", () => pm.expect(pm.response.json().description).to.eql(\"обновлённое описание\"));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Получить несуществующий список [негатив]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						},
+						"description": "**Негативный.** Запрос списка по несуществующему uuid.\n\nОР: 404 Not Found.\nФакт: 401 \"Authentication failed: EntityNotFoundException\" — дефекты №1, №2 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефекты №1 (401 вместо 404) и №2 (битая кириллица в message)",
+									"pm.test(\"Статус 401 (дефект: ожидался 404)\", () => pm.response.to.have.status(401));",
+									"",
+									"pm.test(\"В message виден EntityNotFoundException\", () => {",
+									"    pm.expect(pm.response.json().message).to.include(\"EntityNotFoundException\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Получить список с невалидным uuid [негатив]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/123",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"123"
+							]
+						},
+						"description": "**Негативный.** id не является uuid.\n\nОР: 400 с сообщением о неверном формате параметра.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: ошибка валидации -> 403 с пустым телом вместо 400",
+									"pm.test(\"Статус 403 (дефект: ожидался 400)\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "03 Подарки",
+			"item": [
+				{
+					"name": "Создать подарок",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Книга\",\n  \"price\": 1500.5,\n  \"description\": \"desc\",\n  \"storeUrl\": \"https://ozon.ru/x\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/wishlist/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"wishlist",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Позитивный.** Создание подарка в своём списке.\n\nОР: 200, name/price/storeUrl совпадают, reserved=false."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"name совпадает\", () => pm.expect(json.name).to.eql(\"Книга\"));",
+									"",
+									"pm.test(\"price совпадает\", () => pm.expect(json.price).to.eql(1500.5));",
+									"",
+									"pm.test(\"storeUrl совпадает\", () => pm.expect(json.storeUrl).to.eql(\"https://ozon.ru/x\"));",
+									"",
+									"pm.test(\"reserved = false при создании\", () => pm.expect(json.reserved).to.be.false);",
+									"",
+									"pm.collectionVariables.set(\"giftId\", json.id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Создать подарок без name [негатив]",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"price\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/wishlist/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"wishlist",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Негативный.** Отсутствует обязательное поле name.\n\nОР: 400.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: ошибка валидации -> 403 с пустым телом вместо 400",
+									"pm.test(\"Статус 403 (дефект: ожидался 400)\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Создать подарок с отрицательной ценой [негатив]",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"X\",\n  \"price\": -5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/wishlist/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"wishlist",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Негативный.** Отрицательная цена.\n\nОР: 400 (бизнес-валидация цены).\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: ошибка валидации -> 403 с пустым телом вместо 400",
+									"pm.test(\"Статус 403 (дефект: ожидался 400)\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Создать подарок с невалидным storeUrl [негатив]",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"X\",\n  \"price\": 10,\n  \"storeUrl\": \"not a url\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/wishlist/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"wishlist",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Негативный.** storeUrl не соответствует pattern из OpenAPI.\n\nОР: 400.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: ошибка валидации -> 403 с пустым телом вместо 400",
+									"pm.test(\"Статус 403 (дефект: ожидался 400)\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Получить подарки списка",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/wishlist/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"wishlist",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Позитивный.** Подарки своего списка.\n\nОР: 200, массив, содержит созданный подарок."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"Созданный подарок присутствует в списке\", () => {",
+									"    const id = pm.collectionVariables.get(\"giftId\");",
+									"    pm.expect(pm.response.json().some(g => g.id === id)).to.be.true;",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Получить подарок по id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/{{giftId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"{{giftId}}"
+							]
+						},
+						"description": "**Позитивный.** Получение подарка по id.\n\nОР: 200, id совпадает."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"id совпадает с запрошенным\", () => {",
+									"    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"giftId\"));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Обновить подарок",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Книга 2\",\n  \"price\": 999\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/{{giftId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"{{giftId}}"
+							]
+						},
+						"description": "**Позитивный.** Обновление подарка.\n\nОР: 200, name/price обновлены.\nНаблюдение: PUT заменяет объект целиком — description и storeUrl, не переданные в запросе, обнуляются (см. report.md, наблюдение №7)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"name обновлён\", () => pm.expect(json.name).to.eql(\"Книга 2\"));",
+									"",
+									"pm.test(\"price обновлён\", () => pm.expect(json.price).to.eql(999));",
+									"",
+									"// Наблюдение №7: не переданные поля обнулились — семантика полной замены",
+									"pm.test(\"description обнулился (семантика полной замены PUT)\", () => pm.expect(json.description).to.be.null);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Зарезервировать подарок (toggle ON)",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/{{giftId}}/reserve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"{{giftId}}",
+								"reserve"
+							]
+						},
+						"description": "**Позитивный.** Переключение reserved в true.\n\nОР: 200, reserved=true."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"reserved = true\", () => pm.expect(pm.response.json().reserved).to.be.true);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Снять резерв (toggle OFF)",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/{{giftId}}/reserve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"{{giftId}}",
+								"reserve"
+							]
+						},
+						"description": "**Позитивный.** Повторный вызов переключает reserved обратно в false.\n\nОР: 200, reserved=false."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"reserved = false\", () => pm.expect(pm.response.json().reserved).to.be.false);"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "04 Права доступа (два пользователя)",
+			"item": [
+				{
+					"name": "Регистрация второго пользователя",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"hw5b_{{$timestamp}}\",\n  \"email\": \"hw5b_{{$timestamp}}@test.ru\",\n  \"password\": \"Qwerty123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "Подготовка: второй пользователь для проверки разграничения доступа."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.collectionVariables.set(\"username2\", pm.variables.replaceIn(\"hw5b_{{$timestamp}}\"));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Логин второго пользователя",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{username2}}\",\n  \"password\": \"Qwerty123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "Подготовка: токен второго пользователя -> {{foreignToken}}."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.collectionVariables.set(\"foreignToken\", pm.response.json().token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Чужой список читается вторым пользователем [дефект]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{foreignToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Проверка доступа.** Чужой пользователь запрашивает чужой список.\n\nОР: ожидаемо 403/404 (данные другого пользователя не должны читаться напрямую).\nФакт: 200 со всеми данными и подарками — дефект №3 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №3: чужой список и его подарки полностью читаются другим пользователем",
+									"pm.test(\"Статус 200 — чужие данные читаются (дефект: ожидался 403/404)\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"В ответе чужие подарки\", () => {",
+									"    pm.expect(pm.response.json().gifts).to.be.an(\"array\").that.is.not.empty;",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Изменение чужого списка запрещено [негатив]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{foreignToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"взломано\",\n  \"description\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Негативный.** Чужой пользователь пытается изменить список.\n\nОР: 403 Forbidden.\nФакт: 401 с внутренней ошибкой и битой кириллицей — дефекты №1, №2 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефекты №1 (401 вместо 403) и №2 (битая кириллица)",
+									"pm.test(\"Статус 401 (дефект: ожидался 403)\", () => pm.response.to.have.status(401));",
+									"",
+									"pm.test(\"Доступ запрещён по владельцу\", () => {",
+									"    pm.expect(pm.response.json().error).to.eql(\"Authentication failed\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Удаление чужого списка запрещено [негатив]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{foreignToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Негативный.** Чужой пользователь пытается удалить список.\n\nОР: 403 Forbidden.\nФакт: 401 — дефект №1 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №1: 401 вместо 403",
+									"pm.test(\"Статус 401 (дефект: ожидался 403)\", () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "05 Безопасность",
+			"item": [
+				{
+					"name": "Запрос без токена [негатив]",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists"
+							]
+						},
+						"description": "**Негативный.** Запрос защищённого ресурса без токена.\n\nОР: 401 Unauthorized.\nФакт: 403 с пустым телом — дефект №5 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №5: 403 с пустым телом вместо 401",
+									"pm.test(\"Статус 403 (дефект: ожидался 401)\", () => pm.response.to.have.status(403));",
+									"",
+									"pm.test(\"Тело ответа пустое\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Запрос с невалидным токеном [негатив]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "invalid.token.here",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists"
+							]
+						},
+						"description": "**Негативный.** Поддельный JWT.\n\nОР: 401 с описанием ошибки — выполняется корректно."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 401\", () => pm.response.to.have.status(401));",
+									"",
+									"pm.test(\"Ошибка аутентификации описана в теле\", () => {",
+									"    pm.expect(pm.response.json().error).to.eql(\"Authentication failed\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/users — список всех пользователей [дефект]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/users",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"users"
+							]
+						},
+						"description": "**Проверка безопасности.** Эндпоинт не задокументирован в основных тегах OpenAPI (user-controller).\n\nФакт: любой авторизованный пользователь получает id, username и email ВСЕХ зарегистрированных пользователей — дефект №6: утечка PII (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+									"",
+									"pm.test(\"Ответ — непустой массив пользователей\", () => {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json).to.be.an(\"array\").that.is.not.empty;",
+									"});",
+									"",
+									"// Дефект №6: перечисление всех пользователей с их email доступно любому авторизованному",
+									"pm.test(\"В ответе email пользователей (дефект: утечка PII)\", () => {",
+									"    pm.expect(pm.response.json()[0]).to.have.property(\"email\");",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "99 Очистка (cleanup)",
+			"item": [
+				{
+					"name": "Удалить подарок",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/gifts/{{giftId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"gifts",
+								"{{giftId}}"
+							]
+						},
+						"description": "**Позитивный.** Удаление своего подарка.\n\nОР: 200."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Удалить список",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Позитивный.** Удаление своего списка.\n\nОР: 200."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Удалённый список недоступен [негатив]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/wishlists/{{wishlistId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"wishlists",
+								"{{wishlistId}}"
+							]
+						},
+						"description": "**Негативный.** Повторное чтение удалённого списка.\n\nОР: 404.\nФакт: 401 — дефект №1 (report.md)."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Дефект №1: 401 вместо 404",
+									"pm.test(\"Статус 401 (дефект: ожидался 404)\", () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://api.wishlist.otus.kartushin.su"
+		},
+		{
+			"key": "username",
+			"value": ""
+		},
+		{
+			"key": "username2",
+			"value": ""
+		},
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "foreignToken",
+			"value": ""
+		},
+		{
+			"key": "wishlistId",
+			"value": ""
+		},
+		{
+			"key": "giftId",
+			"value": ""
+		}
+	]
+}
