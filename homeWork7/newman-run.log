@@ -4,40 +4,40 @@ Wishlist API — ДЗ5 (тест-план API)
 
 ❏ 01 Аутентификация
 ↳ Регистрация нового пользователя
-  POST https://api.wishlist.otus.kartushin.su/api/auth/register [200 OK, 533B, 312ms]
+  POST https://api.wishlist.otus.kartushin.su/api/auth/register [200 OK, 533B, 294ms]
   ✓  Статус 200
   ✓  Тело содержит подтверждение регистрации
 
 ↳ Логин — валидные данные
-  POST https://api.wishlist.otus.kartushin.su/api/auth/login [200 OK, 639B, 134ms]
+  POST https://api.wishlist.otus.kartushin.su/api/auth/login [200 OK, 639B, 135ms]
   ✓  Статус 200
   ✓  Токен присутствует и является JWT
 
 ↳ Логин — неверный пароль [негатив]
   POST https://api.wishlist.otus.kartushin.su/api/auth/login [403 Forbidden, 384B, 133ms]
-  ✓  Статус 403 (дефект: ожидался 401)
-  ✓  Тело ответа пустое (дефект: нет описания ошибки)
+  ✓  Статус 403
+  ✓  Тело ответа пустое
 
 ↳ Логин — неизвестный пользователь [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/auth/login [403 Forbidden, 384B, 140ms]
-  ✓  Статус 403 (дефект: ожидался 401)
+  POST https://api.wishlist.otus.kartushin.su/api/auth/login [403 Forbidden, 384B, 135ms]
+  ✓  Статус 403
 
 ↳ Регистрация — username уже занят [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/auth/register [401 Unauthorized, 591B, 64ms]
-  ✓  Статус 401 (дефект: ожидался 400/409)
-  ✓  Ошибка содержит сообщение о занятом имени (дефект: кириллица повреждена)
+  POST https://api.wishlist.otus.kartushin.su/api/auth/register [401 Unauthorized, 591B, 59ms]
+  ✓  Статус 401
+  ✓  Ошибка содержит сообщение о занятом имени
 
 ↳ Регистрация — короткий пароль [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/auth/register [403 Forbidden, 384B, 58ms]
-  ✓  Статус 403 (дефект: ожидался 400)
+  POST https://api.wishlist.otus.kartushin.su/api/auth/register [403 Forbidden, 384B, 55ms]
+  ✓  Статус 403
 
 ↳ Регистрация — короткий username [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/auth/register [403 Forbidden, 384B, 58ms]
-  ✓  Статус 403 (дефект: ожидался 400)
+  POST https://api.wishlist.otus.kartushin.su/api/auth/register [403 Forbidden, 384B, 55ms]
+  ✓  Статус 403
 
 ❏ 02 Списки желаний
 ↳ Создать список
-  POST https://api.wishlist.otus.kartushin.su/api/wishlists [200 OK, 682B, 69ms]
+  POST https://api.wishlist.otus.kartushin.su/api/wishlists [200 OK, 682B, 66ms]
   ✓  Статус 200
   ✓  id имеет формат uuid
   ✓  title совпадает с отправленным
@@ -46,43 +46,43 @@ Wishlist API — ДЗ5 (тест-план API)
   ✓  gifts — пустой массив
 
 ↳ Создать список без title [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/wishlists [403 Forbidden, 384B, 65ms]
-  ✓  Статус 403 (дефект: ожидался 400)
-  ✓  Тело ответа пустое (дефект: нет описания ошибки)
+  POST https://api.wishlist.otus.kartushin.su/api/wishlists [403 Forbidden, 384B, 59ms]
+  ✓  Статус 403
+  ✓  Тело ответа пустое
 
 ↳ Создать список с пустым title [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/wishlists [403 Forbidden, 384B, 62ms]
-  ✓  Статус 403 (дефект: ожидался 400)
+  POST https://api.wishlist.otus.kartushin.su/api/wishlists [403 Forbidden, 384B, 63ms]
+  ✓  Статус 403
 
 ↳ Получить мои списки
-  GET https://api.wishlist.otus.kartushin.su/api/wishlists [200 OK, 684B, 69ms]
+  GET https://api.wishlist.otus.kartushin.su/api/wishlists [200 OK, 684B, 65ms]
   ✓  Статус 200
   ✓  Ответ — массив
   ✓  Созданный список присутствует в ответе
 
 ↳ Получить список по id
-  GET https://api.wishlist.otus.kartushin.su/api/wishlists/fdd58d5d-6af8-475c-a018-d61e34bf2598 [200 OK, 682B, 63ms]
+  GET https://api.wishlist.otus.kartushin.su/api/wishlists/02e6cb2a-ff38-4837-b409-5467904673ba [200 OK, 682B, 60ms]
   ✓  Статус 200
   ✓  id совпадает с запрошенным
 
 ↳ Обновить список
-  PUT https://api.wishlist.otus.kartushin.su/api/wishlists/fdd58d5d-6af8-475c-a018-d61e34bf2598 [200 OK, 707B, 73ms]
+  PUT https://api.wishlist.otus.kartushin.su/api/wishlists/02e6cb2a-ff38-4837-b409-5467904673ba [200 OK, 707B, 67ms]
   ✓  Статус 200
   ✓  title обновлён
   ✓  description обновлён
 
 ↳ Получить несуществующий список [негатив]
-  GET https://api.wishlist.otus.kartushin.su/api/wishlists/00000000-0000-0000-0000-000000000000 [401 Unauthorized, 582B, 73ms]
-  ✓  Статус 401 (дефект: ожидался 404)
+  GET https://api.wishlist.otus.kartushin.su/api/wishlists/00000000-0000-0000-0000-000000000000 [401 Unauthorized, 582B, 67ms]
+  ✓  Статус 401
   ✓  В message виден EntityNotFoundException
 
 ↳ Получить список с невалидным uuid [негатив]
-  GET https://api.wishlist.otus.kartushin.su/api/wishlists/123 [403 Forbidden, 384B, 75ms]
-  ✓  Статус 403 (дефект: ожидался 400)
+  GET https://api.wishlist.otus.kartushin.su/api/wishlists/123 [403 Forbidden, 384B, 65ms]
+  ✓  Статус 403
 
 ❏ 03 Подарки
 ↳ Создать подарок
-  POST https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/fdd58d5d-6af8-475c-a018-d61e34bf2598 [200 OK, 1.05kB, 74ms]
+  POST https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/02e6cb2a-ff38-4837-b409-5467904673ba [200 OK, 1.05kB, 64ms]
   ✓  Статус 200
   ✓  name совпадает
   ✓  price совпадает
@@ -90,41 +90,41 @@ Wishlist API — ДЗ5 (тест-план API)
   ✓  reserved = false при создании
 
 ↳ Создать подарок без name [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/fdd58d5d-6af8-475c-a018-d61e34bf2598 [403 Forbidden, 384B, 65ms]
-  ✓  Статус 403 (дефект: ожидался 400)
+  POST https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/02e6cb2a-ff38-4837-b409-5467904673ba [403 Forbidden, 384B, 61ms]
+  ✓  Статус 403
 
 ↳ Создать подарок с отрицательной ценой [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/fdd58d5d-6af8-475c-a018-d61e34bf2598 [403 Forbidden, 384B, 67ms]
-  ✓  Статус 403 (дефект: ожидался 400)
+  POST https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/02e6cb2a-ff38-4837-b409-5467904673ba [403 Forbidden, 384B, 61ms]
+  ✓  Статус 403
 
 ↳ Создать подарок с невалидным storeUrl [негатив]
-  POST https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/fdd58d5d-6af8-475c-a018-d61e34bf2598 [403 Forbidden, 384B, 72ms]
-  ✓  Статус 403 (дефект: ожидался 400)
+  POST https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/02e6cb2a-ff38-4837-b409-5467904673ba [403 Forbidden, 384B, 63ms]
+  ✓  Статус 403
 
 ↳ Получить подарки списка
-  GET https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/fdd58d5d-6af8-475c-a018-d61e34bf2598 [200 OK, 1.05kB, 61ms]
+  GET https://api.wishlist.otus.kartushin.su/api/gifts/wishlist/02e6cb2a-ff38-4837-b409-5467904673ba [200 OK, 1.05kB, 59ms]
   ✓  Статус 200
   ✓  Созданный подарок присутствует в списке
 
 ↳ Получить подарок по id
-  GET https://api.wishlist.otus.kartushin.su/api/gifts/5f6e0fd5-bd3d-498e-8faa-cfbaf3d3b3a0 [200 OK, 1.05kB, 64ms]
+  GET https://api.wishlist.otus.kartushin.su/api/gifts/c9793e2d-ba51-4b5f-9d45-99c8708804f7 [200 OK, 1.05kB, 61ms]
   ✓  Статус 200
   ✓  id совпадает с запрошенным
 
 ↳ Обновить подарок
-  PUT https://api.wishlist.otus.kartushin.su/api/gifts/5f6e0fd5-bd3d-498e-8faa-cfbaf3d3b3a0 [200 OK, 1.04kB, 74ms]
+  PUT https://api.wishlist.otus.kartushin.su/api/gifts/c9793e2d-ba51-4b5f-9d45-99c8708804f7 [200 OK, 1.04kB, 69ms]
   ✓  Статус 200
   ✓  name обновлён
   ✓  price обновлён
   ✓  description обнулился (семантика полной замены PUT)
 
 ↳ Зарезервировать подарок (toggle ON)
-  PUT https://api.wishlist.otus.kartushin.su/api/gifts/5f6e0fd5-bd3d-498e-8faa-cfbaf3d3b3a0/reserve [200 OK, 1.05kB, 71ms]
+  PUT https://api.wishlist.otus.kartushin.su/api/gifts/c9793e2d-ba51-4b5f-9d45-99c8708804f7/reserve [200 OK, 1.05kB, 78ms]
   ✓  Статус 200
   ✓  reserved = true
 
 ↳ Снять резерв (toggle OFF)
-  PUT https://api.wishlist.otus.kartushin.su/api/gifts/5f6e0fd5-bd3d-498e-8faa-cfbaf3d3b3a0/reserve [200 OK, 1.05kB, 74ms]
+  PUT https://api.wishlist.otus.kartushin.su/api/gifts/c9793e2d-ba51-4b5f-9d45-99c8708804f7/reserve [200 OK, 1.05kB, 71ms]
   ✓  Статус 200
   ✓  reserved = false
 
@@ -134,52 +134,52 @@ Wishlist API — ДЗ5 (тест-план API)
   ✓  Статус 200
 
 ↳ Логин второго пользователя
-  POST https://api.wishlist.otus.kartushin.su/api/auth/login [200 OK, 640B, 133ms]
+  POST https://api.wishlist.otus.kartushin.su/api/auth/login [200 OK, 640B, 141ms]
   ✓  Статус 200
 
-↳ Чужой список читается вторым пользователем [дефект]
-  GET https://api.wishlist.otus.kartushin.su/api/wishlists/fdd58d5d-6af8-475c-a018-d61e34bf2598 [200 OK, 872B, 71ms]
-  ✓  Статус 200 — чужие данные читаются (дефект: ожидался 403/404)
+↳ Чужой список читается вторым пользователем
+  GET https://api.wishlist.otus.kartushin.su/api/wishlists/02e6cb2a-ff38-4837-b409-5467904673ba [200 OK, 872B, 61ms]
+  ✓  Статус 200 — чужие данные читаются
   ✓  В ответе чужие подарки
 
 ↳ Изменение чужого списка запрещено [негатив]
-  PUT https://api.wishlist.otus.kartushin.su/api/wishlists/fdd58d5d-6af8-475c-a018-d61e34bf2598 [401 Unauthorized, 602B, 67ms]
-  ✓  Статус 401 (дефект: ожидался 403)
+  PUT https://api.wishlist.otus.kartushin.su/api/wishlists/02e6cb2a-ff38-4837-b409-5467904673ba [401 Unauthorized, 602B, 75ms]
+  ✓  Статус 401
   ✓  Доступ запрещён по владельцу
 
 ↳ Удаление чужого списка запрещено [негатив]
-  DELETE https://api.wishlist.otus.kartushin.su/api/wishlists/fdd58d5d-6af8-475c-a018-d61e34bf2598 [401 Unauthorized, 596B, 84ms]
-  ✓  Статус 401 (дефект: ожидался 403)
+  DELETE https://api.wishlist.otus.kartushin.su/api/wishlists/02e6cb2a-ff38-4837-b409-5467904673ba [401 Unauthorized, 596B, 68ms]
+  ✓  Статус 401
 
 ❏ 05 Безопасность
 ↳ Запрос без токена [негатив]
-  GET https://api.wishlist.otus.kartushin.su/api/wishlists [403 Forbidden, 384B, 62ms]
-  ✓  Статус 403 (дефект: ожидался 401)
+  GET https://api.wishlist.otus.kartushin.su/api/wishlists [403 Forbidden, 384B, 56ms]
+  ✓  Статус 403
   ✓  Тело ответа пустое
 
 ↳ Запрос с невалидным токеном [негатив]
-  GET https://api.wishlist.otus.kartushin.su/api/wishlists [401 Unauthorized, 502B, 66ms]
+  GET https://api.wishlist.otus.kartushin.su/api/wishlists [401 Unauthorized, 502B, 58ms]
   ✓  Статус 401
   ✓  Ошибка аутентификации описана в теле
 
-↳ GET /api/users — список всех пользователей [дефект]
-  GET https://api.wishlist.otus.kartushin.su/api/users [200 OK, 188.97kB, 315ms]
+↳ GET /api/users — список всех пользователей
+  GET https://api.wishlist.otus.kartushin.su/api/users [200 OK, 189.83kB, 256ms]
   ✓  Статус 200
   ✓  Ответ — непустой массив пользователей
-  ✓  В ответе email пользователей (дефект: утечка PII)
+  ✓  В ответе email пользователей
 
 ❏ 99 Очистка (cleanup)
 ↳ Удалить подарок
-  DELETE https://api.wishlist.otus.kartushin.su/api/gifts/5f6e0fd5-bd3d-498e-8faa-cfbaf3d3b3a0 [200 OK, 422B, 69ms]
+  DELETE https://api.wishlist.otus.kartushin.su/api/gifts/c9793e2d-ba51-4b5f-9d45-99c8708804f7 [200 OK, 422B, 65ms]
   ✓  Статус 200
 
 ↳ Удалить список
-  DELETE https://api.wishlist.otus.kartushin.su/api/wishlists/fdd58d5d-6af8-475c-a018-d61e34bf2598 [200 OK, 422B, 69ms]
+  DELETE https://api.wishlist.otus.kartushin.su/api/wishlists/02e6cb2a-ff38-4837-b409-5467904673ba [200 OK, 422B, 68ms]
   ✓  Статус 200
 
 ↳ Удалённый список недоступен [негатив]
-  GET https://api.wishlist.otus.kartushin.su/api/wishlists/fdd58d5d-6af8-475c-a018-d61e34bf2598 [401 Unauthorized, 582B, 76ms]
-  ✓  Статус 401 (дефект: ожидался 404)
+  GET https://api.wishlist.otus.kartushin.su/api/wishlists/02e6cb2a-ff38-4837-b409-5467904673ba [401 Unauthorized, 582B, 71ms]
+  ✓  Статус 401
 
 ┌─────────────────────────┬───────────────────┬───────────────────┐
 │                         │          executed │            failed │
@@ -194,9 +194,9 @@ Wishlist API — ДЗ5 (тест-план API)
 ├─────────────────────────┼───────────────────┼───────────────────┤
 │              assertions │                68 │                 0 │
 ├─────────────────────────┴───────────────────┴───────────────────┤
-│ total run duration: 3.8s                                        │
+│ total run duration: 3.5s                                        │
 ├─────────────────────────────────────────────────────────────────┤
-│ total data received: 194.64kB (approx)                          │
+│ total data received: 195.5kB (approx)                           │
 ├─────────────────────────────────────────────────────────────────┤
-│ average response time: 92ms [min: 58ms, max: 315ms, s.d.: 59ms] │
+│ average response time: 86ms [min: 55ms, max: 294ms, s.d.: 53ms] │
 └─────────────────────────────────────────────────────────────────┘
