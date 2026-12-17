@@ -189,12 +189,4 @@ public class LargeFormPage {
                         + "arguments[0].dispatchEvent(new Event('change'));",
                 element, value);
     }
-
-    /**
-     * Ожидаемый ключ поля в таблице результатов на странице подтверждения.
-     * Используется тестами вместо «сырых» локаторов.
-     */
-    public static By resultValueLocator(String key) {
-        return LargeFormResultPage.valueLocator(key);
-    }
 }

@@ -11,6 +11,7 @@ import org.openqa.selenium.WebDriver;
 import ru.otus.factory.WebDriverFactory;
 import ru.otus.form.FormData;
 import ru.otus.form.LargeFormPage;
+import ru.otus.form.LargeFormResultPage;
 
 import java.io.IOException;
 import java.util.List;
@@ -104,31 +105,30 @@ class LargeFormTest {
     @DisplayName("Форма заполняется, отправляется и все данные выводятся на страницу")
     void fillFormSubmitAndCheckDataDisplayed() {
         log.info("=== Тест: заполнение формы, отправка и проверка вывода данных ===");
-        LargeFormPage page = new LargeFormPage(driver);
-        page.open(sutUrl);
+        LargeFormPage formPage = new LargeFormPage(driver);
+        formPage.open(sutUrl);
 
         FormData data = buildFormData(password, password);
-        page.fill(data);
-        page.submit();
+        LargeFormResultPage resultPage = formPage.fill(data).submit();
 
-        assertEquals("Form Submitted", page.getHeader(), "Страница не подтвердила отправку формы");
+        assertEquals("Form Submitted", resultPage.getHeader(), "Страница не подтвердила отправку формы");
         log.info("Форма отправлена, заголовок 'Form Submitted' найден");
 
-        assertSubmitted(page, "first_name", data.getFirstName());
-        assertSubmitted(page, "last_name", data.getLastName());
-        assertSubmitted(page, "email", data.getEmail());
-        assertSubmitted(page, "password", "*********");
-        assertSubmitted(page, "nickname", data.getNickname());
-        assertSubmitted(page, "birthday", data.getBirthday());
-        assertSubmitted(page, "age", data.getAge());
-        assertSubmitted(page, "country", data.getCountry());
-        assertSubmitted(page, "languages", String.join(", ", data.getLanguages()));
-        assertSubmitted(page, "bio", data.getBio());
-        assertSubmitted(page, "contact", data.getContact());
-        assertSubmitted(page, "interests", String.join(", ", data.getInterests()));
-        assertSubmitted(page, "experience", data.getExperience());
-        assertSubmitted(page, "color", data.getColor());
-        assertSubmitted(page, "terms", "accepted");
+        assertSubmitted(resultPage, "first_name", data.getFirstName());
+        assertSubmitted(resultPage, "last_name", data.getLastName());
+        assertSubmitted(resultPage, "email", data.getEmail());
+        assertSubmitted(resultPage, "password", "*********");
+        assertSubmitted(resultPage, "nickname", data.getNickname());
+        assertSubmitted(resultPage, "birthday", data.getBirthday());
+        assertSubmitted(resultPage, "age", data.getAge());
+        assertSubmitted(resultPage, "country", data.getCountry());
+        assertSubmitted(resultPage, "languages", String.join(", ", data.getLanguages()));
+        assertSubmitted(resultPage, "bio", data.getBio());
+        assertSubmitted(resultPage, "contact", data.getContact());
+        assertSubmitted(resultPage, "interests", String.join(", ", data.getInterests()));
+        assertSubmitted(resultPage, "experience", data.getExperience());
+        assertSubmitted(resultPage, "color", data.getColor());
+        assertSubmitted(resultPage, "terms", "accepted");
 
         log.info("=== Тест ПРОЙДЕН: все данные формы корректно выведены на страницу ===");
     }
@@ -146,8 +146,8 @@ class LargeFormTest {
         log.info("=== Тест ПРОЙДЕН: отправка при несовпадении пароля отменена ===");
     }
 
-    private static void assertSubmitted(LargeFormPage page, String key, String expected) {
-        String actual = page.getSubmittedValue(key);
+    private static void assertSubmitted(LargeFormResultPage resultPage, String key, String expected) {
+        String actual = resultPage.getSubmittedValue(key);
         assertTrue(actual.contains(expected),
                 "В таблице результатов для '" + key + "' ожидается '" + expected + "', найдено '" + actual + "'");
         log.info("Проверено поле " + key + " = " + ("password".equals(key) ? "*********" : expected));
